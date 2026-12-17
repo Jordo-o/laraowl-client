@@ -5,6 +5,8 @@ return [
     // Enable or disable monitoring
     'enabled' => env('LARAOWL_ENABLED', true),
 
+    'monitor_queues' => array_values(array_filter(array_map('trim', explode(',', (string) env('LARAOWL_MONITOR_QUEUES', ''))), 'strlen')),
+
     // Application Token and Server URL
     'token' => env('LARAOWL_TOKEN'),
     'server_url' => env('LARAOWL_SERVER_URL', 'https://laraowl.test'),
@@ -14,6 +16,10 @@ return [
         'deploy_id' => env('LARAOWL_DEPLOY'),
         'server_name' => env('LARAOWL_SERVER_NAME', gethostname()),
     ],
+
+    // Only accept traceparent behind an ingress that strips untrusted headers.
+    'accept_traceparent' => env('LARAOWL_ACCEPT_TRACEPARENT', false),
+    'trace_hosts' => array_filter(array_map('trim', explode(',', (string) env('LARAOWL_TRACE_HOSTS', '')))),
 
     // Privacy and Data Redaction
     'privacy' => [
@@ -26,6 +32,8 @@ return [
     // Sampling Rates (1.0 = capture everything)
     'sampling' => [
         'requests' => (float) env('LARAOWL_SAMPLE_REQUESTS', 1.0),
+        'keep_errors' => env('LARAOWL_KEEP_HTTP_ERRORS', false),
+        'slow_ms' => (int) env('LARAOWL_KEEP_SLOW_MS', 0),
         'commands' => (float) env('LARAOWL_SAMPLE_COMMANDS', 1.0),
         'exceptions' => (float) env('LARAOWL_SAMPLE_EXCEPTIONS', 1.0),
         'tasks' => (float) env('LARAOWL_SAMPLE_TASKS', 1.0),
@@ -44,5 +52,24 @@ return [
     'ingest' => [
         'timeout' => (float) env('LARAOWL_INGEST_TIMEOUT', 2.0),
         'buffer_size' => (int) env('LARAOWL_INGEST_BUFFER', 500),
+    ],
+
+    // Queue Settings
+    //
+    // When a connection is set, the HTTP POST to the Laraowl server is
+    // dispatched to a queued job instead of blocking the request/command while
+    // it completes. Leave LARAOWL_QUEUE_CONNECTION empty to keep the current
+    // synchronous behavior; LARAOWL_QUEUE only names which queue to use once
+    // queueing is enabled.
+    //
+    // LARAOWL_QUEUE defaults to null, meaning the connection's own default
+    // queue -- so setting LARAOWL_QUEUE_CONNECTION alone is enough and a
+    // stock `php artisan queue:work <connection>` picks the batches up. Name
+    // a queue here only if you also run a worker listening on it, otherwise
+    // the batches pile up unprocessed and telemetry stops with no error.
+    'queue' => [
+        'connection' => env('LARAOWL_QUEUE_CONNECTION'),
+        'queue' => env('LARAOWL_QUEUE'),
+        'delay' => (int) env('LARAOWL_QUEUE_DELAY', 0),
     ],
 ];
